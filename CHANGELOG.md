@@ -6,7 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.10.0] - 2026-12-03
+## [1.10.0]: 2026-12-03
+
+Version DOI: [10.5281/zenodo.24777018](https://doi.org/10.5281/zenodo.24777018)
 
 ### Fixed
 
