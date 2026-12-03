@@ -24,6 +24,9 @@ All notable changes to this project are documented here. The format follows
   starts of a question, the last ten, and each answer is timed against the start it was given
   under.
 - `package.json` said 1.8.0 while the tag said 1.9.0.
+- The README said that two words of a cloud never overlap. Their boxes do not, but the tail
+  of a g, p or y reaches below its box and can touch the word underneath. The README now
+  says so; the layout is unchanged.
 
 ### Added
 

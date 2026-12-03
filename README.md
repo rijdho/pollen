@@ -45,7 +45,9 @@ running:
 - **Rating scale.** Two to ten steps with labels at each end. Histogram with the mean
   drawn where it actually falls, plus the median and the number of answers.
 - **Word cloud.** One to three short entries per person, merged by spelling, then packed on
-  a spiral so it reads as a cloud rather than a list. Two words never overlap; one that
+  a spiral so it reads as a cloud rather than a list. The boxes of two words never overlap,
+  but a box is about as tall as a capital letter, so the tail of a g, p or y reaches below it and
+  can touch the word underneath. A word that
   cannot be fitted is reported rather than dropped in silence, and the presenter can read
   which ones those were, in a list that sits with the tools and disappears when the screen
   goes full screen, because that list is for the person next to the screen and not for the
@@ -132,9 +134,9 @@ it survives a slide, in whichever theme the session ran in, and carrying the lin
 words that did not fit if there were any. It is the one export that is about the drawing
 rather than the numbers, so the button is on the cloud and nowhere else.
 
-![The projected screen during a word cloud. Access, Transparency, Reuse and Funding are the
-largest, packed together with smaller words around and between them, several set vertically,
-none overlapping.](docs/presenter-cloud.png)
+![The projected screen during a word cloud. Access, Reuse and Transparency are the
+largest, packed together with smaller words around and between them, several set
+vertically.](docs/presenter-cloud.png)
 
 ### Keeping your work without an account
 

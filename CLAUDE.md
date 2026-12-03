@@ -298,12 +298,12 @@ The QR fixture in `tests/fixtures/` was verified once by decoding it with an ind
 implementation (`zxing-cpp`), which read back the exact URL. **Regenerating it without
 decoding the new matrix would make that test vacuous.**
 
-## Where this is, 2026-09-22
+## Where this is, 2026-12-03
 
-Public, released, deployed and citable. v1.9.0 is the last tag and what runs at
+Public, released, deployed and citable. v1.10.0 is the last tag and what runs at
 `pollen.rijdho.org`, with the deployed files compared to the tree by hash rather than by
-trusting a deploy log, and the one new action exercised against the live deployment in a
-room opened and closed for the purpose. Its version DOI is recorded in the commit after the tag, because
+trusting a deploy log, and a restarted timer and the `edit` action exercised against the
+live deployment in a room opened and closed for the purpose. Its version DOI is recorded in the commit after the tag, because
 Zenodo does not mint one until it has processed the GitHub release. `main` therefore runs
 ahead of the tag by that record and by whatever notes were written afterwards, which is
 the normal state here and not work waiting to be released.
@@ -383,7 +383,7 @@ Decided and closed, so they are not debt:
   `imagefile.js`; below that text stops being readable, so an image that will not fit is
   refused with a named cause instead.
 
-**No work is unreleased.** v1.9.0 is the last tag and what runs at `pollen.rijdho.org`;
+**No work is unreleased.** v1.10.0 is the last tag and what runs at `pollen.rijdho.org`;
 what sits on `main` ahead of it is the version DOI record. When the next one
 is worth a DOI: the concept DOI never changes, and the version DOI replaces its
 predecessor in `CITATION.cff` rather than accumulating beside it, because superseded
@@ -459,7 +459,10 @@ properties are load-bearing and both are pinned by tests:
   each frame looks. Positions come from a hash of the word, never from `Math.random`.
 - **Never overlapping.** Two words on top of each other are not a flourish, they are a word
   nobody can read. A word that will not fit is reported in `dropped` and the screen says how
-  many, rather than being silently lost.
+  many, rather than being silently lost. What is kept apart is the box of each word, and
+  `measureWord` in `views/present.js` makes a box about as tall as a capital letter: the tail of
+  a g, p or y reaches below it. In `docs/presenter-cloud.png` "Trust" touches the p of
+  "Transparency" (seen 2026-12-03). The layout was left as it is in 1.10.0.
 
 Measurement is injected, so the module has no DOM and the tests use a predictable ruler
 instead of depending on how one font happens to render.
