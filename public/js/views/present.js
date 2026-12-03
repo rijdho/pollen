@@ -1,13 +1,13 @@
-import { el, clear, status, appendAll } from '../ui.js?v=6';
-import { t, locale } from '../i18n.js?v=6';
-import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=6';
-import { qrSvg } from '../qr.js?v=6';
-import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=6';
-import { csvCell } from '../shared/csv.js?v=6';
-import { layoutCloud } from '../shared/cloudlayout.js?v=6';
-import { cloudPng } from '../cloudimage.js?v=6';
-import { forget } from '../rooms.js?v=6';
-import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=6';
+import { el, clear, status, appendAll } from '../ui.js?v=7';
+import { t, locale } from '../i18n.js?v=7';
+import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=7';
+import { qrSvg } from '../qr.js?v=7';
+import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=7';
+import { csvCell } from '../shared/csv.js?v=7';
+import { layoutCloud, baselineShift } from '../shared/cloudlayout.js?v=7';
+import { cloudPng } from '../cloudimage.js?v=7';
+import { forget } from '../rooms.js?v=7';
+import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=7';
 
 /**
  * The projected screen. It is the only view that sees results, and the only
@@ -616,10 +616,17 @@ export function renderPresent(root, { code, adminKey, onHome }) {
   function measureWord(text, size) {
     if (!ruler) ruler = document.createElement('canvas').getContext('2d');
     const font = getComputedStyle(document.body).getPropertyValue('--disp').trim();
-    ruler.font = `700 ${size}px ${font}`;
-    // Cap height plus a little, rather than the full line box: word clouds pack
-    // by the ink, not by the leading.
-    return { w: ruler.measureText(text).width, h: size * 0.78 };
+    // The heaviest weight a word is drawn at, so no drawn word is wider than
+    // its box.
+    ruler.font = `800 ${size}px ${font}`;
+    ruler.textBaseline = 'alphabetic';
+    // The ink of this word, rather than the full line box: word clouds pack by
+    // the ink, not by the leading. The tail of a g, p or y is ink, and a box
+    // that did not reach it let it touch the word underneath.
+    const m = ruler.measureText(text);
+    const rise = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : size * 0.74;
+    const fall = Number.isFinite(m.actualBoundingBoxDescent) ? m.actualBoundingBoxDescent : size * 0.22;
+    return { w: m.width, h: rise + fall, rise };
   }
 
   // The layout box is fixed and the SVG scales to fit it, so the same answers
@@ -692,11 +699,10 @@ export function renderPresent(root, { code, adminKey, onHome }) {
     for (const word of words) {
       const node = document.createElementNS(NS, 'text');
       node.setAttribute('x', '0');
-      node.setAttribute('y', '0');
+      node.setAttribute('y', baselineShift(word).toFixed(1));
       node.setAttribute('transform',
         `translate(${word.x.toFixed(1)} ${word.y.toFixed(1)})` + (word.rotate ? ` rotate(${word.rotate})` : ''));
       node.setAttribute('text-anchor', 'middle');
-      node.setAttribute('dominant-baseline', 'central');
       node.setAttribute('font-size', String(word.size));
       node.setAttribute('font-weight', String(word.fontWeight));
       node.setAttribute('opacity', String(word.alpha));

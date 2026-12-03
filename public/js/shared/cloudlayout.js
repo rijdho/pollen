@@ -19,6 +19,17 @@ function hash(text) {
   return (h >>> 0);
 }
 
+/**
+ * Where the baseline of a placed word goes, counted down from the centre of its
+ * box along the word's own height. A measurer that reports the ink of a word
+ * gives `rise`, the part of the height above the baseline; one that does not
+ * gets 0.36 of the font size.
+ */
+export function baselineShift(word) {
+  const tall = word.rotate ? word.w : word.h;
+  return typeof word.rise === 'number' ? word.rise - tall / 2 : word.size * 0.36;
+}
+
 function overlaps(a, b, pad) {
   return !(a.x + a.w / 2 + pad < b.x - b.w / 2
     || a.x - a.w / 2 - pad > b.x + b.w / 2
@@ -31,7 +42,7 @@ function overlaps(a, b, pad) {
  * @param {object} opts
  * @param {number} opts.width      box to fill, in the same units as the result
  * @param {number} opts.height
- * @param {(text: string, size: number) => {w: number, h: number}} opts.measure
+ * @param {(text: string, size: number) => {w: number, h: number, rise?: number}} opts.measure
  * @param {number} [opts.minSize]  font size of the rarest word
  * @param {number} [opts.maxSize]  font size of the commonest
  * @param {number} [opts.rotateEvery] one word in this many is set vertically;
@@ -89,7 +100,7 @@ export function layoutCloud(words, {
       dropped.push(word.key);
       continue;
     }
-    placed.push({ ...found, key: word.key, label: word.label, count: word.count, size, rotate });
+    placed.push({ ...found, key: word.key, label: word.label, count: word.count, size, rotate, rise: box.rise });
   }
 
   return { placed, dropped };

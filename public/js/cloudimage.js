@@ -7,10 +7,13 @@
 // Laying it out again here would be a second home for the same decision, and
 // the copy nobody looks at is the one that drifts.
 
+import { baselineShift } from './shared/cloudlayout.js?v=7';
+
 /**
  * @param {object} opts
  * @param {{label: string, x: number, y: number, size: number, rotate: number,
- *          fontWeight: number, alpha: number}[]} opts.words
+ *          fontWeight: number, alpha: number, w: number, h: number,
+ *          rise?: number}[]} opts.words
  * @param {{x: number, y: number, w: number, h: number}} opts.view
  *   the cropped box the screen draws, in the same units as the words
  * @param {string} opts.font        the family stack, as the page resolves it
@@ -39,7 +42,7 @@ export function cloudPng({
   ctx.fillRect(0, 0, view.w, view.h + strip);
 
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = color;
   for (const word of words) {
     ctx.save();
@@ -47,7 +50,7 @@ export function cloudPng({
     if (word.rotate) ctx.rotate((word.rotate * Math.PI) / 180);
     ctx.font = `${word.fontWeight} ${word.size}px ${font}`;
     ctx.globalAlpha = word.alpha;
-    ctx.fillText(word.label, 0, 0);
+    ctx.fillText(word.label, 0, baselineShift(word));
     ctx.restore();
   }
 

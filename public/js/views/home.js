@@ -1,8 +1,8 @@
-import { el, clear, status, appendAll } from '../ui.js?v=6';
-import { t } from '../i18n.js?v=6';
-import { normaliseCode } from '../shared/codes.js?v=6';
-import { myRooms } from '../rooms.js?v=6';
-import { allDecks, deleteDeck, downloadDeck, parseDeckFile, saveDeck } from '../decks.js?v=6';
+import { el, clear, status, appendAll } from '../ui.js?v=7';
+import { t } from '../i18n.js?v=7';
+import { normaliseCode } from '../shared/codes.js?v=7';
+import { myRooms } from '../rooms.js?v=7';
+import { allDecks, deleteDeck, downloadDeck, parseDeckFile, saveDeck } from '../decks.js?v=7';
 
 export function renderHome(root, { onCreate, onJoin, onPresent, onOpenDeck, onRefresh }) {
   clear(root);

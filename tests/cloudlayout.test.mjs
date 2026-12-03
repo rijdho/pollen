@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { layoutCloud } from '../public/js/shared/cloudlayout.js?v=6';
+import { layoutCloud, baselineShift } from '../public/js/shared/cloudlayout.js?v=7';
 
 // A predictable measurer, so these tests are about the placement and not about
 // how one font happens to render.
@@ -110,4 +110,20 @@ test('rotation can be switched off entirely', () => {
 
 test('an empty question lays out nothing rather than failing', () => {
   assert.deepEqual(layoutCloud([], BOX), { placed: [], dropped: [] });
+});
+
+test('a measurer that reports the ink has its rise carried to each placed word', () => {
+  const inked = (text, size) => ({ w: text.length * size * 0.55, h: size * 0.9, rise: size * 0.7 });
+  const { placed } = layoutCloud(WORDS, { ...BOX, measure: inked });
+  assert.ok(placed.length > 0);
+  for (const word of placed) assert.equal(word.rise, word.size * 0.7, word.label);
+});
+
+test('the baseline sits where the ink says, counted along the height of the word', () => {
+  // 90 tall with 70 of it above the baseline: the baseline is 25 under the centre.
+  assert.equal(baselineShift({ w: 300, h: 90, rise: 70, size: 100, rotate: 0 }), 25);
+  // A word set vertically has its height in w.
+  assert.equal(baselineShift({ w: 90, h: 300, rise: 70, size: 100, rotate: -90 }), 25);
+  // No ink reported: the middle of a capital letter, as before.
+  assert.equal(baselineShift({ w: 300, h: 78, size: 100, rotate: 0 }), 36);
 });

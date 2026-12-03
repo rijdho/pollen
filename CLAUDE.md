@@ -172,7 +172,7 @@ mentions any of the tallying or input functions, or contains a second copy of th
 policy, which it parses from `public/_headers` instead.
 
 Proved rather than claimed: `POLLEN_BASE=http://127.0.0.1:8789 npm run live` and the same
-for `npm run ui` pass all 199 and all 91 checks against the Node server, which are the
+for `npm run ui` pass all 199 and all 94 checks against the Node server, which are the
 suites that pass against the Worker. Re-proved on 2026-12-03.
 
 **The variable is `POLLEN_BASE`.** Every harness reads that name and nothing else, so a run
@@ -308,11 +308,11 @@ Zenodo does not mint one until it has processed the GitHub release. `main` there
 ahead of the tag by that record and by whatever notes were written afterwards, which is
 the normal state here and not work waiting to be released.
 
-    npm test        119 unit tests, no server needed
+    npm test        121 unit tests, no server needed
     npm run dev     wrangler on http://127.0.0.1:8788
     npm run serve   the same tool on Node, no Cloudflare
     npm run live    199 checks against a running server    (needs dev or serve)
-    npm run ui      91 checks driving the pages in a browser (needs a server + Chrome)
+    npm run ui      94 checks driving the pages in a browser (needs a server + Chrome)
 
 `npm run ui` and `npm run screenshots` need a Chrome that is not a dependency of this repo:
 `npm i puppeteer --no-save`, or point `CHROME_PATH` at one. Deploying runs `npm test` first
@@ -459,10 +459,14 @@ properties are load-bearing and both are pinned by tests:
   each frame looks. Positions come from a hash of the word, never from `Math.random`.
 - **Never overlapping.** Two words on top of each other are not a flourish, they are a word
   nobody can read. A word that will not fit is reported in `dropped` and the screen says how
-  many, rather than being silently lost. What is kept apart is the box of each word, and
-  `measureWord` in `views/present.js` makes a box about as tall as a capital letter: the tail of
-  a g, p or y reaches below it. In `docs/presenter-cloud.png` "Trust" touches the p of
-  "Transparency" (seen 2026-12-03). The layout was left as it is in 1.10.0.
+  many, rather than being silently lost. What is kept apart is the box of each word, and since
+  1.10.1 `measureWord` in `views/present.js` makes that box the ink of the word (the ascent
+  and descent the canvas reports, at weight 800, the heaviest a word is drawn at) and returns
+  `rise`, the part above the baseline; `baselineShift()` puts the baseline there on the
+  screen and in the picture. Until 1.10.0 a box was 0.78 of the font size and did not reach
+  the tail of a g, p or y, which touched the word underneath ("Trust" on the p of
+  "Transparency" in the README image of that version). `tests/ui.mjs` measures the ink of
+  every drawn word and fails when two touch; only a browser can see it.
 
 Measurement is injected, so the module has no DOM and the tests use a predictable ruler
 instead of depending on how one font happens to render.

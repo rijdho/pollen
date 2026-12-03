@@ -45,9 +45,9 @@ running:
 - **Rating scale.** Two to ten steps with labels at each end. Histogram with the mean
   drawn where it actually falls, plus the median and the number of answers.
 - **Word cloud.** One to three short entries per person, merged by spelling, then packed on
-  a spiral so it reads as a cloud rather than a list. The boxes of two words never overlap,
-  but a box is about as tall as a capital letter, so the tail of a g, p or y reaches below it and
-  can touch the word underneath. A word that
+  a spiral so it reads as a cloud rather than a list. Two words never overlap: the box
+  kept clear around a word is its ink as the browser measures it, the tail of a g, p or y
+  included. A word that
   cannot be fitted is reported rather than dropped in silence, and the presenter can read
   which ones those were, in a list that sits with the tools and disappears when the screen
   goes full screen, because that list is for the person next to the screen and not for the
@@ -332,10 +332,10 @@ their browser's local storage and nowhere else.
 ## Tests
 
 ```bash
-npm test          # 119 unit tests, no dependencies, Node's own runner
+npm test          # 121 unit tests, no dependencies, Node's own runner
 npm run dev       # in one terminal
 npm run live      # 199 end-to-end checks against the running Worker
-npm run ui        # 91 checks driving the real pages in a real browser
+npm run ui        # 94 checks driving the real pages in a real browser
 ```
 
 The unit tests cover the parts where a silent mistake would still render: percentages

@@ -16,8 +16,8 @@
 import puppeteer from 'puppeteer';
 import { statSync, rmSync } from 'node:fs';
 import { makePhotoPng, makeNoisePng } from './pngfixture.mjs';
-import { LIMITS } from '../public/js/shared/limits.js?v=6';
-import { LOCALES } from '../public/js/locales.js?v=6';
+import { LIMITS } from '../public/js/shared/limits.js?v=7';
+import { LOCALES } from '../public/js/locales.js?v=7';
 
 // Taken from the caps rather than written out, so the check keeps testing the
 // longest thing the tool actually accepts if a cap ever moves.
@@ -973,6 +973,71 @@ await strangerContext.close();
   });
 }
 
+// The ink of the words in a cloud. The layout keeps boxes apart, and a box
+// that is not the ink of its word lets the tail of a g, p or y touch the word
+// underneath: with these answers "Trust" sat on the p of "Transparency". Only
+// a browser can say where the ink is, so the check is here.
+{
+  const inkRoom = await api('/api/rooms', {
+    method: 'POST',
+    body: { locale: 'en', questions: [{ type: 'cloud', prompt: 'One word for open science' }] },
+  });
+  await api(`/api/rooms/${inkRoom.code}/admin`, {
+    method: 'POST', key: inkRoom.adminKey, body: { action: 'goto', payload: { idx: 0 } },
+  });
+  const said = [
+    'Access', 'Access', 'Access', 'Access', 'Access', 'Reuse', 'Reuse', 'Reuse', 'Reuse',
+    'Transparency', 'Transparency', 'Transparency', 'Rigour', 'Rigour', 'Funding', 'Funding', 'Trust',
+    'Slower', 'Credit', 'Messy', 'Provenance', 'Licences', 'Care', 'Metadata',
+  ];
+  for (const [i, word] of said.entries()) {
+    await api(`/api/rooms/${inkRoom.code}/vote`, {
+      method: 'POST', who: 'inkvoter' + String(i).padStart(6, '0'), body: { idx: 0, value: word },
+    });
+  }
+  const wall = await newPage(await browser.createBrowserContext());
+  await wall.setViewport({ width: 1280, height: 900 });
+  await wall.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
+  await wall.evaluate((c, k) => localStorage.setItem('pollen.rooms', JSON.stringify([{ code: c, adminKey: k, expiresAt: Date.now() + 3600e3 }])), inkRoom.code, inkRoom.adminKey);
+  await wall.goto(`${BASE}/p/${inkRoom.code}`, { waitUntil: 'domcontentloaded' });
+  await wall.waitForSelector('.cloud-svg text', { timeout: 10000 });
+  await wall.evaluate(() => document.fonts.ready);
+  const ink = await wall.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const family = getComputedStyle(document.body).getPropertyValue('--disp').trim();
+    const boxes = [...document.querySelectorAll('.cloud-svg text')].map((node) => {
+      const [, tx, ty] = node.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\)/).map(Number);
+      const turned = node.getAttribute('transform').includes('rotate');
+      const base = Number(node.getAttribute('y'));
+      ctx.font = `${node.getAttribute('font-weight')} ${node.getAttribute('font-size')}px ${family}`;
+      const m = ctx.measureText(node.firstChild.textContent);
+      const half = m.width / 2;
+      const top = base - m.actualBoundingBoxAscent;
+      const bottom = base + m.actualBoundingBoxDescent;
+      // Turned by -90 degrees, a point (x, y) of the word lands at (y, -x).
+      return turned
+        ? { label: node.firstChild.textContent, x0: tx + top, x1: tx + bottom, y0: ty - half, y1: ty + half }
+        : { label: node.firstChild.textContent, x0: tx - half, x1: tx + half, y0: ty + top, y1: ty + bottom };
+    });
+    const touching = [];
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i]; const b = boxes[j];
+        if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) touching.push(a.label + ' / ' + b.label);
+      }
+    }
+    return { words: boxes.length, touching, baselines: document.querySelectorAll('.cloud-svg text[dominant-baseline]').length };
+  });
+  ok('a cloud of the thirteen words of the README draws them all', ink.words === 13, ink.words);
+  ok('and the ink of no word touches the ink of another', ink.touching.length === 0, ink.touching);
+  await wall.browserContext().close();
+  await fetch(`${BASE}/api/rooms/${inkRoom.code}/admin`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-pollen-key': inkRoom.adminKey },
+    body: JSON.stringify({ action: 'close' }),
+  });
+}
+
 // The picture on a question, end to end through a real browser: this is the
 // only place the rescale-and-re-encode loop in imagefile.js can run at all,
 // because it needs a canvas. Node cannot see it, so if this block goes it goes
@@ -1053,7 +1118,7 @@ await strangerContext.close();
   });
   await shot.waitForSelector('.join-code', { timeout: 15000 });
   const picCode = await shot.evaluate(() => document.querySelector('.join-code').textContent.trim());
-  const picKey = await shot.evaluate(() => JSON.parse(localStorage.getItem('pollen.rooms') || '[]').find((r) => r.code === document.querySelector('.join-code').textContent.trim())?.key || '');
+  const picKey = await shot.evaluate(() => JSON.parse(localStorage.getItem('pollen.rooms') || '[]').find((r) => r.code === document.querySelector('.join-code').textContent.trim())?.adminKey || '');
   // The controls appear when the presenter socket opens, not when the page
   // renders. Clicking without waiting worked on a warm run and threw on a cold
   // one, which is the definition of a flaky check rather than a passing one.
@@ -1105,11 +1170,15 @@ await strangerContext.close();
 
   await phoneContext.close();
   rmSync(picture, { force: true });
-  await fetch(`${BASE}/api/rooms/${picCode}/admin`, {
+  // The key is read from the page's own storage. Read under a wrong name it
+  // was empty, the close was refused, the room stayed open, and `wrangler dev`
+  // then dropped the request that followed the refusal.
+  const shut = await fetch(`${BASE}/api/rooms/${picCode}/admin`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-pollen-key': picKey },
     body: JSON.stringify({ action: 'close' }),
   });
+  ok('the room with the picture is closed with the key the page stored', shut.status === 200, shut.status);
 }
 
 // Nothing a room can type may push the page sideways. This started as a

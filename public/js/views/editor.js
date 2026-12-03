@@ -1,8 +1,8 @@
-import { el, clear, status, appendAll } from '../ui.js?v=6';
-import { t } from '../i18n.js?v=6';
-import { LIMITS } from '../shared/limits.js?v=6';
-import { QUESTION_TYPES, blankQuestion, retype, typeLabel, typePicker, promptField, imageField, typeFields } from './qform.js?v=6';
-import { saveDeck } from '../decks.js?v=6';
+import { el, clear, status, appendAll } from '../ui.js?v=7';
+import { t } from '../i18n.js?v=7';
+import { LIMITS } from '../shared/limits.js?v=7';
+import { QUESTION_TYPES, blankQuestion, retype, typeLabel, typePicker, promptField, imageField, typeFields } from './qform.js?v=7';
+import { saveDeck } from '../decks.js?v=7';
 
 /**
  * Building the question set. Everything lives in memory until the room is

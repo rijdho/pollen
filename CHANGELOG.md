@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10.1]: 2026-12-03
+
+### Fixed
+
+- **In a word cloud the tail of a g, p or y could touch the word underneath.** The box kept
+  clear around a word was about as tall as a capital letter and did not reach such a tail. It is
+  now the ink of the word as the browser measures it, and the word is drawn on its baseline
+  inside that box, on the screen and in the downloaded picture. The same answers give another
+  arrangement than in 1.10.0.
+- The browser suite read the key of its room with a picture under a wrong name, so its request
+  to close that room was refused and the room stayed open. On `wrangler dev` the request after
+  that refusal was sometimes dropped, which ended the run. The suite now checks that the room
+  closes.
+- Assets move to `?v=7`.
+
 ## [1.10.0]: 2026-12-03
 
 Version DOI: [10.5281/zenodo.24777018](https://doi.org/10.5281/zenodo.24777018)
