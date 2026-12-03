@@ -331,8 +331,8 @@ recovery links, a right answer correctable on a room already running, the questi
 editable (whole before its first answer, its text after), results as JSON or CSV,
 a word cloud downloadable as a picture, an optional
 per-question tally on phones which those who answered read again once the question ends,
-a timer that can be restarted, a CSV guarded against formulas, English only (the German and
-the Spanish went with 1.10.0 and are in the tag `v1.9.0`), light and dark. It runs on Cloudflare and on Node from the
+a timer that can be restarted, a CSV guarded against formulas, English, German and Spanish
+(1.10.0 and 1.10.1 were in English only), light and dark. It runs on Cloudflare and on Node from the
 same code.
 
 Live at `https://pollen.rijdho.org`. Concept DOI `10.5281/zenodo.22685893`, which is the
@@ -404,10 +404,11 @@ added on 2026-09-10 with the concept DOI.
 
 ## The Spanish and German are written, not translated
 
-**History since 1.10.0 (2026-12-03):** the interface is in English only, and the two
-catalogues and the tests described here are in the tag `v1.9.0`. The section stays for
-whoever adds a language again. The switch in the header is drawn only when `LOCALES` has
-two entries or more.
+**History (2026-12-03):** 1.10.0 and 1.10.1 were in English only, under the family rule of
+English-only pages. Ricardo asked for the German and the Spanish back the same day, so
+Pollen is an exception to that rule by his word. 1.11.0 has the two catalogues and the tests
+described here again, with the texts written since (the edit panel, the restart button, two
+errors) written in both. The switch in the header is drawn only when `LOCALES` has two entries or more.
 
 Every tool in this family writes both without addressing the reader: infinitives,
 impersonal `se`, passives, noun phrases. `orcid-finder` says "Encuentra las cuentas ORCID

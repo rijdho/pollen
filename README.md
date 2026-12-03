@@ -16,9 +16,8 @@ handing an audience to a commercial platform.
 
 🔗 **Live:** https://pollen.rijdho.org
 
-The interface is in **English**, with a light and a dark theme. Its texts are in one
-catalogue, so another language is one more block of it; the German and the Spanish it
-carried until 1.9.0 are in the tag `v1.9.0`.
+Available in **English, German and Spanish** (auto-detected, switchable), with a light
+and a dark theme. Versions 1.10.0 and 1.10.1 were in English only.
 
 ![The projected screen during a multiple-choice question whose last option was left open.
 The join address and the room code fill the left of the header, a QR code sits beside it,
@@ -342,8 +341,8 @@ The unit tests cover the parts where a silent mistake would still render: percen
 that must sum to 100, a median that has to be a step someone could have chosen, the
 character folding above, the QR encoder against a matrix that was verified once by
 decoding it with an independent implementation, the formula guard of the CSV, the start a
-vote is timed against, that every text the code asks for is in the catalogue, and the
-module graph's version pinning.
+vote is timed against, dictionary parity across the three languages including the
+placeholders inside each string, and the module graph's version pinning.
 
 `npm run live` covers what only the runtime can answer: storage, the key gate, both kinds of
 socket, the server-side clock, the rate limits and the creation throttle. `npm run ui`
@@ -363,6 +362,17 @@ file was over two kilobytes. A picture of nothing at all is still a PNG of more 
 kilobytes, so the check passed with the drawing removed. It counts the pixels that are not
 the background now, and asserts the image is the box on the screen at exactly twice the
 size.
+
+And once more, in the checks that keep the German and the Spanish from addressing the
+reader the way the English does. Both were lists of the forms that had already been found:
+eleven capitalised Spanish verbs, and three of the cases of the German polite possessive.
+Four Spanish strings and one German one sat in the catalogue passing them, including
+"Ihren Raum", which the list did not name although it named Ihr and Ihre. The pronouns and
+clitics are a class and are matched as one now; the Spanish imperative cannot be, because
+it is spelled exactly like a third-person subjunctive, so that half stays a list and says
+so. Where "su" or "le" really is a third person, the string is named with who it refers
+to, and a test fails if one of those exemptions stops matching, so it cannot outlive the
+string it was written for.
 
 A later check earned its keep immediately: nothing a room can type may push the page
 sideways, tested with the longest unbroken word each cap allows, on the projector at two

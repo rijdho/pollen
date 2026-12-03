@@ -3,9 +3,9 @@
 // 2025-04-01), so everything below is an API call and every one of them is
 // billed. Keep it that way.
 
-import { Room } from './room.js?v=7';
-import { Throttle } from './throttle.js?v=7';
-import { generateCode, normaliseCode } from '../../public/js/shared/codes.js?v=7';
+import { Room } from './room.js?v=8';
+import { Throttle } from './throttle.js?v=8';
+import { generateCode, normaliseCode } from '../../public/js/shared/codes.js?v=8';
 
 export { Room, Throttle };
 

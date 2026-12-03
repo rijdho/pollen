@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { layoutCloud, baselineShift } from '../public/js/shared/cloudlayout.js?v=7';
+import { layoutCloud, baselineShift } from '../public/js/shared/cloudlayout.js?v=8';
 
 // A predictable measurer, so these tests are about the placement and not about
 // how one font happens to render.

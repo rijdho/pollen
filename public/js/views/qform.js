@@ -3,10 +3,10 @@
 // one place is what stops the two from drifting into different rules about
 // what a question may contain.
 
-import { el, clear, appendAll } from '../ui.js?v=7';
-import { t } from '../i18n.js?v=7';
-import { LIMITS } from '../shared/limits.js?v=7';
-import { imageFromFile } from '../imagefile.js?v=7';
+import { el, clear, appendAll } from '../ui.js?v=8';
+import { t } from '../i18n.js?v=8';
+import { LIMITS } from '../shared/limits.js?v=8';
+import { imageFromFile } from '../imagefile.js?v=8';
 
 export const QUESTION_TYPES = ['choice', 'scale', 'rank', 'cloud', 'qa'];
 

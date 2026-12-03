@@ -1,13 +1,13 @@
-import { el, clear, status, appendAll } from '../ui.js?v=7';
-import { t, locale } from '../i18n.js?v=7';
-import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=7';
-import { qrSvg } from '../qr.js?v=7';
-import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=7';
-import { csvCell } from '../shared/csv.js?v=7';
-import { layoutCloud, baselineShift } from '../shared/cloudlayout.js?v=7';
-import { cloudPng } from '../cloudimage.js?v=7';
-import { forget } from '../rooms.js?v=7';
-import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=7';
+import { el, clear, status, appendAll } from '../ui.js?v=8';
+import { t, locale } from '../i18n.js?v=8';
+import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=8';
+import { qrSvg } from '../qr.js?v=8';
+import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=8';
+import { csvCell } from '../shared/csv.js?v=8';
+import { layoutCloud, baselineShift } from '../shared/cloudlayout.js?v=8';
+import { cloudPng } from '../cloudimage.js?v=8';
+import { forget } from '../rooms.js?v=8';
+import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=8';
 
 /**
  * The projected screen. It is the only view that sees results, and the only

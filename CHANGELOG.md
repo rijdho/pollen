@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.11.0]: 2026-12-03
+
+### Added
+
+- **German and Spanish are back.** 1.10.0 and 1.10.1 were in English only. The two catalogues
+  are those of 1.9.0, with the texts written since then written in both: the edit panel, the
+  button that restarts the timer and two errors. The tests that keep both from addressing
+  the reader are back with them. Two Spanish texts that addressed the reader are written again.
+- Assets move to `?v=8`.
+
 ## [1.10.1]: 2026-12-03
 
 Version DOI: [10.5281/zenodo.24779484](https://doi.org/10.5281/zenodo.24779484)

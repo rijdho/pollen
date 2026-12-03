@@ -6,7 +6,7 @@
 // that the key gate holds, that both kinds of socket carry what they should,
 // and that closing a room really removes it.
 
-import { LIMITS } from '../public/js/shared/limits.js?v=7';
+import { LIMITS } from '../public/js/shared/limits.js?v=8';
 
 const BASE = process.env.POLLEN_BASE || 'http://127.0.0.1:8788';
 

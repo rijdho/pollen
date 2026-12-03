@@ -7,7 +7,7 @@
 // Laying it out again here would be a second home for the same decision, and
 // the copy nobody looks at is the one that drifts.
 
-import { baselineShift } from './shared/cloudlayout.js?v=7';
+import { baselineShift } from './shared/cloudlayout.js?v=8';
 
 /**
  * @param {object} opts
