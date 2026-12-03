@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.10.1]: 2026-12-03
 
+Version DOI: [10.5281/zenodo.24779484](https://doi.org/10.5281/zenodo.24779484)
+
 ### Fixed
 
 - **In a word cloud the tail of a g, p or y could touch the word underneath.** The box kept
