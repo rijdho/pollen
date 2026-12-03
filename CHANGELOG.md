@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.11.0]: 2026-12-03
 
+Version DOI: [10.5281/zenodo.24782310](https://doi.org/10.5281/zenodo.24782310)
+
 ### Added
 
 - **German and Spanish are back.** 1.10.0 and 1.10.1 were in English only. The two catalogues
