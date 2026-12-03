@@ -5,7 +5,7 @@
 // Nothing here ever reaches the server. A set is only sent when a room is
 // opened from it, and then only as the questions themselves.
 
-import { LIMITS } from './shared/limits.js?v=4';
+import { LIMITS } from './shared/limits.js?v=5';
 
 const KEY = 'pollen.decks';
 const FORMAT = 'pollen.deck/1';
@@ -14,9 +14,9 @@ const FORMAT = 'pollen.deck/1';
 // browsers put it at about five megabytes, so this leaves room for the rest of
 // what the tool keeps there.
 //
-// The number matters now in a way it never did before. A set of twenty text
-// questions is a few kilobytes; the same set with a picture on every question
-// is nearly three megabytes, because a hundred-kilobyte image is a third
+// The number matters now in a way it never did before. A set of twenty-five text
+// questions is tens of kilobytes at most; the same set with a picture on every question
+// is more than three megabytes, because a hundred-kilobyte image is a third
 // larger again as base64. Two sets like that do not fit, and the browser's
 // answer to that is an exception thrown at the moment of writing.
 //

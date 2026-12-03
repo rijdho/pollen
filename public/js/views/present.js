@@ -1,12 +1,13 @@
-import { el, clear, status, appendAll } from '../ui.js?v=4';
-import { t, locale } from '../i18n.js?v=4';
-import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=4';
-import { qrSvg } from '../qr.js?v=4';
-import { cloudWeight } from '../shared/aggregate.js?v=4';
-import { layoutCloud } from '../shared/cloudlayout.js?v=4';
-import { cloudPng } from '../cloudimage.js?v=4';
-import { forget } from '../rooms.js?v=4';
-import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=4';
+import { el, clear, status, appendAll } from '../ui.js?v=5';
+import { t, locale } from '../i18n.js?v=5';
+import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=5';
+import { qrSvg } from '../qr.js?v=5';
+import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=5';
+import { csvCell } from '../shared/csv.js?v=5';
+import { layoutCloud } from '../shared/cloudlayout.js?v=5';
+import { cloudPng } from '../cloudimage.js?v=5';
+import { forget } from '../rooms.js?v=5';
+import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=5';
 
 /**
  * The projected screen. It is the only view that sees results, and the only
@@ -357,6 +358,14 @@ export function renderPresent(root, { code, adminKey, onHome }) {
       return data.items.length === 0
         ? el('p', { class: 'stage-idle', text: t('present.qaEmpty') })
         : qaChart(data);
+    }
+    // A choice question shows its options from the start, as bars at zero,
+    // whatever chart it will use once answers arrive.
+    if (listsOptionsWhenEmpty(data)) {
+      return el('div', {}, [
+        choiceChart(question, data),
+        el('p', { class: 'hint', text: t('present.noAnswers') }),
+      ]);
     }
     if (!data || (data.type === 'choice' && data.responses === 0)
       || (data.type === 'scale' && data.n === 0)
@@ -735,6 +744,11 @@ export function renderPresent(root, { code, adminKey, onHome }) {
         text: state.locked ? t('present.unlock') : t('present.lock'),
         onClick: () => act('lock', { locked: !state.locked }),
       }),
+      // Only on a question with a countdown. Going to the question it is
+      // already on starts its clock again and deletes no answer.
+      (state.question?.spec?.seconds || 0) > 0
+        ? el('button', { class: 'btn', type: 'button', text: t('present.restart'), onClick: () => act('goto', { idx: at }) })
+        : null,
       el('button', {
         class: 'btn btn-quiet', type: 'button', disabled: at < 0, text: t('present.reset'),
         onClick: () => { if (confirm(t('present.resetConfirm'))) act('reset'); },
@@ -776,10 +790,7 @@ export function renderPresent(root, { code, adminKey, onHome }) {
    * into several files is worse than one that opens.
    */
   function toCsv(data) {
-    const cell = (v) => {
-      const text = v === null || v === undefined ? '' : String(v);
-      return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-    };
+    const cell = csvCell;
     const rows = [['question', 'prompt', 'type', 'item', 'count', 'detail']];
     data.questions.forEach((q, i) => {
       const n = i + 1;

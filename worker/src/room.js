@@ -5,10 +5,10 @@
 // Everything a participant sends is re-checked here. The browser's maxlength
 // is a courtesy; this file is the boundary.
 
-import { LIMITS } from '../../public/js/shared/limits.js?v=4';
-import { sanitiseText, wordCount, cloudKey } from '../../public/js/shared/sanitize.js?v=4';
-import { tallyChoice, tallyScale, tallyCloud, tallyRank, tallyWritten, percentages, answerKey, answerPoints, RIGHT_POINTS, SPEED_POINTS } from '../../public/js/shared/aggregate.js?v=4';
-import { readImage } from '../../public/js/shared/image.js?v=4';
+import { LIMITS } from '../../public/js/shared/limits.js?v=5';
+import { sanitiseText, wordCount, cloudKey } from '../../public/js/shared/sanitize.js?v=5';
+import { tallyChoice, tallyScale, tallyCloud, tallyRank, tallyWritten, percentages, answerKey, answerPoints, startFor, RIGHT_POINTS, SPEED_POINTS } from '../../public/js/shared/aggregate.js?v=5';
+import { readImage } from '../../public/js/shared/image.js?v=5';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -32,8 +32,8 @@ CREATE TABLE IF NOT EXISTS voters (
 -- Question images live apart from the questions on purpose. questions() reads
 -- every spec and runs on every vote (see scored(), vote() and the views), so an
 -- image kept in the spec would mean re-reading every picture in the room each
--- time one person taps an option: twenty questions at a hundred kilobytes is
--- 2 MB of SQLite read per vote, on a backend billed by rows and bytes read.
+-- time one person taps an option: twenty-five questions at a hundred kilobytes is
+-- 2.5 MB of SQLite read per vote, on a backend billed by rows and bytes read.
 -- Here it is loaded only for the question actually being sent to somebody.
 CREATE TABLE IF NOT EXISTS images (
   idx INTEGER PRIMARY KEY, src TEXT NOT NULL
@@ -369,10 +369,12 @@ export class Room {
     for (const q of scored) {
       const want = JSON.stringify(q.spec.correct);
       const limit = (q.spec.seconds || 0) * 1000;
-      const startedAt = this.meta(`startedAt:${q.idx}`);
+      // Every start of the question, in order. A room opened before starts
+      // were kept as a list holds one number here, which startFor reads too.
+      const starts = this.meta(`startedAt:${q.idx}`);
       // A room that was already running when this was deployed has no start
       // recorded for its questions, and simply pays no bonus.
-      const timed = limit > 0 && typeof startedAt === 'number';
+      const timed = limit > 0 && startFor(starts, 0) !== null;
       if (timed) timedQuestions += 1;
       for (const r of this.sql.exec(
         "SELECT voter, value, at FROM votes WHERE q = ? AND state = 'ok' AND seq = 0", q.idx).toArray()) {
@@ -382,7 +384,7 @@ export class Room {
         const row = tally.get(r.voter);
         const right = got === want;
         if (right) row.score += 1;
-        row.points += answerPoints(right, timed ? startedAt + limit - r.at : 0, timed ? limit : 0);
+        row.points += answerPoints(right, timed ? startFor(starts, r.at) + limit - r.at : 0, timed ? limit : 0);
       }
     }
     const nicks = new Map(this.sql.exec('SELECT voter, nick FROM voters').toArray()
@@ -623,7 +625,16 @@ export class Room {
       // the question showing now and is overwritten the moment the room moves
       // on, so the scoreboard would have nothing left to measure a vote's
       // arrival against once the quiz reached the end.
-      if (idx >= 0) this.setMeta(`startedAt:${idx}`, now);
+      //
+      // Every start is kept, not only the last. A question can be started
+      // again (the presenter goes back to it, or restarts its timer), and an
+      // answer given before that is still timed against the start it was
+      // given under. The list is cut to the last ten starts.
+      if (idx >= 0) {
+        const before = this.meta(`startedAt:${idx}`);
+        const starts = (Array.isArray(before) ? before : [before]).filter((s) => typeof s === 'number');
+        this.setMeta(`startedAt:${idx}`, [...starts, now].slice(-10));
+      }
       this.setMeta('revealed', false);
     } else if (action === 'lock') {
       this.setMeta('locked', Boolean(payload.locked));

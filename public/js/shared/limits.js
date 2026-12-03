@@ -7,7 +7,7 @@ export const LIMITS = {
     length: 6,
   },
   room: {
-    maxQuestions: 20,
+    maxQuestions: 25,
     ttlHours: 12,          // the room deletes itself; see Room.alarm()
     maxVoters: 500,        // distinct voter tokens per room
     // Sockets one room will hold. Without a ceiling, anyone holding a code
@@ -17,7 +17,7 @@ export const LIMITS = {
     maxSockets: 700,
   },
   prompt: {
-    maxChars: 200,
+    maxChars: 250,
   },
   image: {
     // Bytes of the decoded image, which is what "100 KB" means to whoever
@@ -41,7 +41,7 @@ export const LIMITS = {
   },
   choice: {
     maxOptions: 8,
-    maxOptionChars: 80,
+    maxOptionChars: 100,
     // The last option can be left open, and then the room writes an answer
     // nobody thought of in advance. It is capped at maxOptionChars like any
     // other option, because it becomes one: it is drawn as a bar, read from

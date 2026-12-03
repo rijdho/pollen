@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { percentages, tallyChoice, tallyScale, tallyCloud, tallyWritten, tallyRank, cloudWeight, answerKey, answerPoints, RIGHT_POINTS, SPEED_POINTS } from '../public/js/shared/aggregate.js?v=4';
+import { percentages, tallyChoice, tallyScale, tallyCloud, tallyWritten, tallyRank, cloudWeight, answerKey, answerPoints, RIGHT_POINTS, SPEED_POINTS, listsOptionsWhenEmpty, startFor } from '../public/js/shared/aggregate.js?v=5';
 
 test('percentages always sum to exactly 100', () => {
   // The case that makes naive rounding visible on a projector: three equal
@@ -207,4 +207,48 @@ test('a key cannot name an option a shrinking question no longer has', () => {
   // rather than indexing past it, which is what tallyChoice does with votes.
   assert.deepEqual(answerKey([0, 2, 3], 4), [0, 2, 3]);
   assert.deepEqual(answerKey([0, 2, 3], 2), [0]);
+});
+
+test('a choice question with no answers still lists its options on the projector', () => {
+  // The shape the room sends for a question nobody has answered yet.
+  const empty = { type: 'choice', options: ['ORCIDs', 'DOIs'], counts: [0, 0], percentages: [0, 0], voters: 0, responses: 0 };
+  assert.equal(listsOptionsWhenEmpty(empty), true);
+  // With answers, the chart the question asked for is drawn instead.
+  assert.equal(listsOptionsWhenEmpty({ ...empty, counts: [1, 0], percentages: [100, 0], responses: 1 }), false);
+  // Nothing loaded yet, and the types that have no options to list.
+  assert.equal(listsOptionsWhenEmpty(null), false);
+  assert.equal(listsOptionsWhenEmpty({ type: 'cloud', items: [] }), false);
+  assert.equal(listsOptionsWhenEmpty({ type: 'scale', n: 0 }), false);
+});
+
+test('the projector asks that rule before it falls back to the empty text', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = await readFile(new URL('../public/js/views/present.js', import.meta.url), 'utf8');
+  const rule = source.indexOf('if (listsOptionsWhenEmpty(data))');
+  const fallback = source.indexOf("data.type === 'choice' && data.responses === 0");
+  assert.ok(rule > 0 && fallback > 0 && rule < fallback);
+});
+
+test('a vote is timed against the start it was given under', () => {
+  // Started at 1000, started again at 9000.
+  assert.equal(startFor([1000, 9000], 1500), 1000, 'an answer from before the restart keeps the first start');
+  assert.equal(startFor([1000, 9000], 9000), 9000);
+  assert.equal(startFor([1000, 9000], 9400), 9000, 'an answer after the restart is timed against the restart');
+  assert.equal(startFor([1000, 9000], 500), 1000, 'older than every start: the first one');
+  // A room opened before starts were kept as a list holds one number.
+  assert.equal(startFor(1000, 1500), 1000);
+  assert.equal(startFor(null, 1500), null);
+  assert.equal(startFor([], 1500), null);
+  // Three seconds into a ten-second question, then a restart: the bonus is
+  // the one earned at three seconds, not the whole of it.
+  const limit = 10_000;
+  const at = 4000;
+  assert.equal(answerPoints(true, startFor([1000, 9000], at) + limit - at, limit), RIGHT_POINTS + SPEED_POINTS * 0.7);
+});
+
+test('the room keeps every start and the scoreboard reads them through that rule', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const room = await readFile(new URL('../worker/src/room.js', import.meta.url), 'utf8');
+  assert.match(room, /startFor\(starts, r\.at\) \+ limit - r\.at/);
+  assert.match(room, /this\.setMeta\(`startedAt:\$\{idx\}`, \[\.\.\.starts, now\]\.slice\(-10\)\)/);
 });

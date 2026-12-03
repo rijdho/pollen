@@ -16,7 +16,8 @@
 import puppeteer from 'puppeteer';
 import { statSync, rmSync } from 'node:fs';
 import { makePhotoPng, makeNoisePng } from './pngfixture.mjs';
-import { LIMITS } from '../public/js/shared/limits.js?v=4';
+import { LIMITS } from '../public/js/shared/limits.js?v=5';
+import { LOCALES } from '../public/js/locales.js?v=5';
 
 // Taken from the caps rather than written out, so the check keeps testing the
 // longest thing the tool actually accepts if a cap ever moves.
@@ -144,9 +145,12 @@ ok('every question type is offered', built.types.length === 5, built.types);
     await new Promise((r) => setTimeout(r, 150));
     return before;
   });
-  ok('language is a row of codes, not a dropdown',
-    chrome.codes.join('') === 'ENDEES' && chrome.selects === 0, chrome);
-  ok('and exactly one of them is marked current', chrome.current.length === 1, chrome.current);
+  // With one language the switch is not drawn at all; with more, it is a row
+  // of codes with exactly one marked current.
+  ok('the language switch is drawn only with a second language, and never as a dropdown',
+    chrome.selects === 0 && (LOCALES.length > 1
+      ? chrome.codes.join('') === LOCALES.join('').toUpperCase() && chrome.current.length === 1
+      : chrome.codes.length === 0), chrome);
   ok('theme is one icon button that flips light and dark',
     chrome.iconButtons === 1 && chrome.themeFlipped, chrome);
 
@@ -589,9 +593,25 @@ await page.evaluate(async () => {
     method: 'POST', key: room.key,
     body: { action: 'add', payload: { question: { type: 'choice', prompt: 'Quick and right', options: ['1994', '2007'], correct: [1], seconds: 30 } } },
   });
+  const restartText = 'Restart the timer';
+  const untimed = await page.evaluate((text) => [...document.querySelectorAll('button')]
+    .some((button) => button.textContent === text), restartText);
   await api(`/api/rooms/${room.code}/admin`, {
     method: 'POST', key: room.key, body: { action: 'goto', payload: { idx: before.total } },
   });
+  // Before anybody answers: the options are on the screen, as bars at zero,
+  // and the question with a clock has the button that starts it again.
+  const empty = await page.evaluate(async (text) => {
+    await new Promise((r) => setTimeout(r, 800));
+    return {
+      names: [...document.querySelectorAll('.stage .bar-row .bar-name')].map((n) => n.textContent),
+      restart: [...document.querySelectorAll('button')].some((button) => button.textContent === text),
+    };
+  }, restartText);
+  ok('a choice question lists its options before the first answer',
+    empty.names.join('|') === '1994|2007', empty.names);
+  ok('only a question with a countdown offers to restart its timer',
+    empty.restart === true && untimed === false, { timed: empty.restart, untimed });
   const answered = await phone.evaluate(async () => {
     await new Promise((r) => setTimeout(r, 1000));
     const options = [...document.querySelectorAll('.choices .choice')];

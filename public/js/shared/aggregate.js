@@ -2,7 +2,7 @@
 // storage and no DOM, so the Worker, the browser and the tests all run the
 // same code and the numbers on screen are the numbers under test.
 
-import { cloudKey } from './sanitize.js?v=4';
+import { cloudKey } from './sanitize.js?v=5';
 
 /**
  * Whole percentages that sum to exactly 100, by largest remainder.
@@ -233,4 +233,31 @@ export function answerPoints(right, msLeft, msLimit) {
 export function cloudWeight(count, maxCount) {
   if (maxCount <= 1) return 1;
   return Math.sqrt(count / maxCount);
+}
+
+/**
+ * Whether the projected screen should list a question's options before
+ * anybody has answered. True for a choice question with no responses: the
+ * presenter otherwise sees only the prompt and cannot tell that the question
+ * carries its options.
+ */
+export function listsOptionsWhenEmpty(data) {
+  return Boolean(data) && data.type === 'choice' && data.responses === 0
+    && Array.isArray(data.options) && data.options.length > 0
+    && Array.isArray(data.counts) && Array.isArray(data.percentages);
+}
+
+/**
+ * The start a vote is timed against, for the speed bonus. A question can be
+ * started more than once (the presenter goes back to it, or restarts its
+ * timer), and each vote belongs to the last start at or before its arrival.
+ * A vote older than every start is measured against the first one. Null when
+ * no start was recorded.
+ */
+export function startFor(starts, at) {
+  const list = (Array.isArray(starts) ? starts : [starts]).filter((s) => typeof s === 'number');
+  if (list.length === 0) return null;
+  let found = list[0];
+  for (const s of list) if (s <= at && s >= found) found = s;
+  return found;
 }

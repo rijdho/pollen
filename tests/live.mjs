@@ -6,6 +6,8 @@
 // that the key gate holds, that both kinds of socket carry what they should,
 // and that closing a room really removes it.
 
+import { LIMITS } from '../public/js/shared/limits.js?v=5';
+
 const BASE = process.env.POLLEN_BASE || 'http://127.0.0.1:8788';
 
 // Every run gets its own client address, from the documentation range. The
@@ -457,6 +459,18 @@ console.log('the speed bonus on a timed quiz question');
     { timed: board.timed, of: board.of, maxPoints: board.maxPoints });
   check('the board is ordered by points',
     board.rows.every((r, i) => i === 0 || board.rows[i - 1].points >= r.points), board.rows);
+
+  // The question is started again, as "Restart the timer" does. The answers
+  // given under the first start keep the bonus they earned under it.
+  await call(`/api/rooms/${code}/admin`, { method: 'POST', key: adminKey, body: { action: 'goto', payload: { idx } } });
+  await presenter.next(); await follower.next();
+  const again = (await call(`/api/rooms/${code}/state`, { key: adminKey })).data.scores;
+  const bobAgain = again.rows.find((r) => r.nick === 'Bob');
+  check('starting a question again does not raise the bonus of an earlier answer',
+    bobAgain.points === bob.points, { before: bob.points, after: bobAgain.points });
+  const late = await call(`/api/rooms/${code}/vote`, { method: 'POST', voter: who('quiz-bob'), body: { idx, value: [0] } });
+  check('and the question takes answers again', late.status === 200, late);
+  await presenter.next();
 }
 
 console.log('a choice with its last option left open');
@@ -514,7 +528,7 @@ console.log('a choice with its last option left open');
   await presenter.next();
   const capped = (await call(`/api/rooms/${code}/state`, { key: adminKey })).data.results;
   check('a written answer is cut to the length an option promises',
-    capped.options.some((o) => o.length === 80), capped.options.map((o) => o.length));
+    capped.options.some((o) => o.length === LIMITS.choice.maxOptionChars), capped.options.map((o) => o.length));
 
   // Changing your mind has to be able to take the text back, not only swap it.
   await call(`/api/rooms/${code}/vote`, { method: 'POST', voter: who('open-b'), body: { idx, value: { picks: [1], text: '' } } });
@@ -815,7 +829,7 @@ console.log('injection, forgery and malformed input');
     huge.status === 200, huge.status);
   if (huge.status === 200) {
     const cut = (await call(`/api/rooms/${huge.data.code}/state`, { key: huge.data.adminKey })).data;
-    check('and the stored prompt is at the cap', cut.questions[0].prompt.length === 200, cut.questions[0].prompt.length);
+    check('and the stored prompt is at the cap', cut.questions[0].prompt.length === LIMITS.prompt.maxChars, cut.questions[0].prompt.length);
   }
 
   const notJson = await fetch(`${BASE}/api/rooms`, {

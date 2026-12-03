@@ -18,7 +18,7 @@ function useStorage(behaviour = {}) {
   return () => store;
 }
 
-const { saveDeck, allDecks } = await import('../public/js/decks.js?v=4');
+const { saveDeck, allDecks } = await import('../public/js/decks.js?v=5');
 
 function question(imageBytes = 0) {
   return {
@@ -45,7 +45,7 @@ test('an ordinary set is saved and says so', () => {
 test('a set too large for the store is refused, and never reported as saved', () => {
   // This is the whole point of the file. Before question images existed, a set
   // was a few kilobytes and this branch was unreachable; a hundred-kilobyte
-  // picture on each of twenty questions is nearly three megabytes, and two
+  // picture on each of twenty-five questions is more than three megabytes, and two
   // such sets do not fit in a browser's five-megabyte origin quota.
   useStorage();
   const huge = Array.from({ length: 4 }, () => question(1_200_000));

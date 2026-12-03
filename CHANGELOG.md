@@ -6,12 +6,48 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-03
+
+### Fixed
+
+- **The CSV download wrote text typed by the room as it was.** A written answer, a cloud entry,
+  an audience question or a name on the scoreboard that starts with `=`, `+`, `-` or `@` reached the file unguarded, and
+  a spreadsheet reads such a cell as a formula. Such text now gets an apostrophe in front and is
+  wrapped in quotes (`public/js/shared/csv.js`). Numbers are written as before. The guard was
+  not tried in a spreadsheet program.
+- **A multiple choice with no answers showed only "No answers yet." on the projected screen,**
+  which read as a question without options. The screen now lists the options as bars at zero
+  until the first answer arrives.
+- **Starting a question again raised the speed bonus of the answers already given.** The room
+  kept only the last start of a question, so an answer from before it was paid the whole bonus.
+  In the live suite an answer worth 135 points became worth 150. The room now keeps the
+  starts of a question, the last ten, and each answer is timed against the start it was given
+  under.
+- `package.json` said 1.8.0 while the tag said 1.9.0.
+
+### Added
+
+- **"Restart the timer"** on the presenter screen, on a question with a countdown. It starts the
+  clock again and deletes no answer. Before, the only way was to go to another question and
+  back.
+
 ### Changed
 
+- **A room takes 25 questions, a question 250 characters and an option 100.** They were 20, 200
+  and 80. A written answer and the two labels of a scale share the option's limit.
+- **The interface is in English only.** The German and the Spanish are removed, with the tests
+  that pinned their register; both are in the tag `v1.9.0`. The texts stay in one catalogue, and
+  the language switch is drawn again when the catalogue has a second language.
 - The abstract in `CITATION.cff` names the address where a hosted instance runs, so the Zenodo record
   leads to it and not only to the repository.
+- Assets move to `?v=5`.
+
+Rooms that were open when this version was deployed keep working: a start stored as one number
+is read as a list of one.
 
 ## [1.9.0]: 2026-09-24
+
+Version DOI: [10.5281/zenodo.22944872](https://doi.org/10.5281/zenodo.22944872)
 
 ### Changed
 

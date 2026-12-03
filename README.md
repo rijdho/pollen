@@ -16,8 +16,9 @@ handing an audience to a commercial platform.
 
 🔗 **Live:** https://pollen.rijdho.org
 
-Available in **English, German and Spanish** (auto-detected, switchable), with a light
-and a dark theme.
+The interface is in **English**, with a light and a dark theme. Its texts are in one
+catalogue, so another language is one more block of it; the German and the Spanish it
+carried until 1.9.0 are in the tag `v1.9.0`.
 
 ![The projected screen during a multiple-choice question whose last option was left open.
 The join address and the room code fill the left of the header, a QR code sits beside it,
@@ -34,7 +35,7 @@ running:
 
 - **Multiple choice.** Up to eight options, single or multiple selection. Bars with whole
   percentages that add up to exactly 100. The last option can be left open, and then the
-  room writes an answer nobody listed: up to eighty characters, merged by spelling the way
+  room writes an answer nobody listed: up to 100 characters, merged by spelling the way
   a word cloud merges, drawn as bars beside the options and carrying no letter, because a
   letter is there so somebody can call out "B" and nothing can be called out that was not
   on the screen when the room answered. The ten commonest written answers are projected
@@ -77,7 +78,9 @@ extended from a phone.
 A right answer scores a hundred, and on a question that has a countdown it is worth up to
 fifty more for arriving early. The clock is read where the vote is stored, inside the
 object, and never from anything a phone says about its own: a device that lies about when
-it answered is describing a room it is not in. A question with no countdown pays no bonus
+it answered is describing a room it is not in. A question can be started again, by going
+back to it or with "Restart the timer", and an answer given before that keeps the bonus of
+the start it was given under. A question with no countdown pays no bonus
 at all, because with no clock there is nothing to be fast against, and the board still
 shows how many answers were actually right underneath the points, which is what the room
 came to find out.
@@ -94,8 +97,11 @@ and 3 answers, the tallest picked out in solid violet, and a black dashed line c
 at 3.9.](docs/presenter-scale.png)
 
 The presenter moves the room from one question to the next, can stop and reopen answers,
-clear a question, download the results as JSON or CSV, or end the session and delete
-everything.
+restart the countdown of a timed question without deleting its answers, clear a question,
+download the results as JSON or CSV, or end the session and delete everything. A multiple
+choice shows its options on the projected screen, as bars at zero, before the first answer.
+
+A room takes up to 25 questions, a question up to 250 characters and an option up to 100.
 
 **On the projected screen**, the join block collapses to a single line once the room has
 joined, which gives back the quarter of the height the code and the QR were holding, and a
@@ -113,7 +119,9 @@ requests per person per question, which is linear and affordable where a live fe
 phone would not be; that arithmetic lives here rather than in the setting, which says what
 happens in the room instead of what it costs to run.
 
-Results download as JSON or as CSV. A word cloud also downloads as a picture, which is the
+Results download as JSON or as CSV. In the CSV, text that starts with `=`, `+`, `-` or `@`
+gets an apostrophe in front, so that a spreadsheet does not read an answer typed by the room
+as a formula. A word cloud also downloads as a picture, which is the
 thing a room actually remembers: the same layout that was on the wall, at twice the size so
 it survives a slide, in whichever theme the session ran in, and carrying the line about the
 words that did not fit if there were any. It is the one export that is about the drawing
@@ -247,8 +255,8 @@ nothing large may ride on it. Ten questions with pictures cost ten extra request
 device.
 
 The same reasoning shapes the storage. Pictures live in a table of their own rather than
-inside the question, because the row holding a question is read on every vote; twenty
-pictures kept there would mean re-reading two megabytes each time one person taps an option.
+inside the question, because the row holding a question is read on every vote; twenty-five
+pictures kept there would mean re-reading two and a half megabytes each time one person taps an option.
 
 ### If you want it to store things somewhere else
 
@@ -317,18 +325,18 @@ their browser's local storage and nowhere else.
 ## Tests
 
 ```bash
-npm test          # 111 unit tests, no dependencies, Node's own runner
+npm test          # 119 unit tests, no dependencies, Node's own runner
 npm run dev       # in one terminal
-npm run live      # 174 end-to-end checks against the running Worker
-npm run ui        # 88 checks driving the real pages in a real browser
+npm run live      # 188 end-to-end checks against the running Worker
+npm run ui        # 89 checks driving the real pages in a real browser
 ```
 
 The unit tests cover the parts where a silent mistake would still render: percentages
 that must sum to 100, a median that has to be a step someone could have chosen, the
 character folding above, the QR encoder against a matrix that was verified once by
-decoding it with an independent implementation, dictionary parity across the three
-languages including the placeholders inside each string, and the module graph's version
-pinning.
+decoding it with an independent implementation, the formula guard of the CSV, the start a
+vote is timed against, that every text the code asks for is in the catalogue, and the
+module graph's version pinning.
 
 `npm run live` covers what only the runtime can answer: storage, the key gate, both kinds of
 socket, the server-side clock, the rate limits and the creation throttle. `npm run ui`
@@ -348,17 +356,6 @@ file was over two kilobytes. A picture of nothing at all is still a PNG of more 
 kilobytes, so the check passed with the drawing removed. It counts the pixels that are not
 the background now, and asserts the image is the box on the screen at exactly twice the
 size.
-
-And once more, in the checks that keep the German and the Spanish from addressing the
-reader the way the English does. Both were lists of the forms that had already been found:
-eleven capitalised Spanish verbs, and three of the cases of the German polite possessive.
-Four Spanish strings and one German one sat in the catalogue passing them, including
-"Ihren Raum", which the list did not name although it named Ihr and Ihre. The pronouns and
-clitics are a class and are matched as one now; the Spanish imperative cannot be, because
-it is spelled exactly like a third-person subjunctive, so that half stays a list and says
-so. Where "su" or "le" really is a third person, the string is named with who it refers
-to, and a test fails if one of those exemptions stops matching, so it cannot outlive the
-string it was written for.
 
 A later check earned its keep immediately: nothing a room can type may push the page
 sideways, tested with the longest unbroken word each cap allows, on the projector at two
@@ -461,6 +458,9 @@ glossed over.
 
 ## Caveats
 
+- **The formula guard of the CSV was not tried in a spreadsheet program.** It puts an
+  apostrophe before text that starts with `=`, `+`, `-` or `@`. Look at a cell that carries
+  text typed by the room before computing with it.
 - **A device token is not an identity.** It stops accidental double voting and gives an
   honest count of how many devices answered. Anyone who wants to vote twice can clear
   their browser storage or open a private window, and anyone willing to write a script can
@@ -506,8 +506,8 @@ glossed over.
   1280 pixels and encoded lossily to fit 100 KB. That is right for a photograph or a chart
   and wrong for anything where the pixels are the evidence: do not use it to show a scan
   somebody is meant to read closely, or fine print.
-- **A saved set with pictures is large, and the browser's storage is not.** A set of twenty
-  text questions is a few kilobytes; the same set with a picture on each is nearly three
+- **A saved set with pictures is large, and the browser's storage is not.** A set of twenty-five
+  text questions is tens of kilobytes at most; the same set with a picture on each is more than three
   megabytes, against an origin quota of about five. The tool now says so when a set will not
   fit instead of reporting a save that did not happen, but the remedy is yours: export sets
   to files, which have no quota, and delete the ones you are not using.

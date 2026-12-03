@@ -1,9 +1,9 @@
-import { el, clear, status, appendAll } from '../ui.js?v=4';
-import { t } from '../i18n.js?v=4';
-import { api, liveSocket, ApiError } from '../api.js?v=4';
-import { LIMITS } from '../shared/limits.js?v=4';
-import { wordCount } from '../shared/sanitize.js?v=4';
-import { percentages } from '../shared/aggregate.js?v=4';
+import { el, clear, status, appendAll } from '../ui.js?v=5';
+import { t } from '../i18n.js?v=5';
+import { api, liveSocket, ApiError } from '../api.js?v=5';
+import { LIMITS } from '../shared/limits.js?v=5';
+import { wordCount } from '../shared/sanitize.js?v=5';
+import { percentages } from '../shared/aggregate.js?v=5';
 
 /**
  * The phone. It receives the current question over its socket, never the

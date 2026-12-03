@@ -1,4 +1,4 @@
-# pollen — conventions
+# Pollen: conventions
 
 Live audience questions on one Cloudflare Worker. Read the root
 `Desarrollos/github/CLAUDE.md` first; this file only records what is specific here.
@@ -172,8 +172,8 @@ mentions any of the tallying or input functions, or contains a second copy of th
 policy, which it parses from `public/_headers` instead.
 
 Proved rather than claimed: `POLLEN_BASE=http://127.0.0.1:8789 npm run live` and the same
-for `npm run ui` pass all 174 and all 88 checks against the Node server, which are the
-suites that pass against the Worker. Re-proved on 2026-09-21.
+for `npm run ui` pass all 188 and all 89 checks against the Node server, which are the
+suites that pass against the Worker. Re-proved on 2026-12-03.
 
 **The variable is `POLLEN_BASE`.** Every harness reads that name and nothing else, so a run
 started with a different one (`POLLEN_ORIGIN`, say) silently falls back to the default
@@ -193,7 +193,7 @@ is not a default this repository has.
 ## Room-typed text and the width of a screen
 
 Every cap in `LIMITS` is a promise about the longest thing somebody can send, and none of
-them promises a space. A 200-character prompt, an 80-character option or a 240-character
+them promises a space. A 250-character prompt, a 100-character option or a 240-character
 audience question can be one unbroken word: German compounds are the honest case, a hashtag
 or a URL the common one.
 
@@ -308,11 +308,11 @@ Zenodo does not mint one until it has processed the GitHub release. `main` there
 ahead of the tag by that record and by whatever notes were written afterwards, which is
 the normal state here and not work waiting to be released.
 
-    npm test        111 unit tests, no server needed
+    npm test        119 unit tests, no server needed
     npm run dev     wrangler on http://127.0.0.1:8788
     npm run serve   the same tool on Node, no Cloudflare
-    npm run live    174 checks against a running server    (needs dev or serve)
-    npm run ui      88 checks driving the pages in a browser (needs a server + Chrome)
+    npm run live    188 checks against a running server    (needs dev or serve)
+    npm run ui      89 checks driving the pages in a browser (needs a server + Chrome)
 
 `npm run ui` and `npm run screenshots` need a Chrome that is not a dependency of this repo:
 `npm i puppeteer --no-save`, or point `CHROME_PATH` at one. Deploying runs `npm test` first
@@ -330,7 +330,8 @@ countdowns, questions added to a live room, saved question sets exportable as a 
 recovery links, a right answer correctable on a room already running, results as JSON or CSV,
 a word cloud downloadable as a picture, an optional
 per-question tally on phones which those who answered read again once the question ends,
-English, German and Spanish, light and dark. It runs on Cloudflare and on Node from the
+a timer that can be restarted, a CSV guarded against formulas, English only (the German and
+the Spanish went with 1.10.0 and are in the tag `v1.9.0`), light and dark. It runs on Cloudflare and on Node from the
 same code.
 
 Live at `https://pollen.rijdho.org`. Concept DOI `10.5281/zenodo.22685893`, which is the
@@ -347,6 +348,11 @@ CHANGELOG under their own release heading.
 2. **The open option cannot be moderated.** What the room writes on a multiple choice goes
    straight to the screen, folded but unapproved, which is what was asked for. A room that
    needs a queue has the word cloud's switch as the model, and it would be the same shape.
+
+3. **A question's start is a list** in the meta `startedAt:${idx}`, cut to the last ten, and
+   `startFor()` in `shared/aggregate.js` picks the one a vote is timed against. A change that
+   writes one number there again brings back the bonus that grew on a restart;
+   `tests/live.mjs` fails on it.
 
 Decided and closed, so they are not debt:
 
@@ -391,6 +397,11 @@ done by breaching it; and the entry in `rijdho.github.io/data/cv.json` under `ex
 added on 2026-09-10 with the concept DOI.
 
 ## The Spanish and German are written, not translated
+
+**History since 1.10.0 (2026-12-03):** the interface is in English only, and the two
+catalogues and the tests described here are in the tag `v1.9.0`. The section stays for
+whoever adds a language again. The switch in the header is drawn only when `LOCALES` has
+two entries or more.
 
 Every tool in this family writes both without addressing the reader: infinitives,
 impersonal `se`, passives, noun phrases. `orcid-finder` says "Encuentra las cuentas ORCID

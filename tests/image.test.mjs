@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { readImage, base64Bytes } from '../public/js/shared/image.js?v=4';
-import { LIMITS } from '../public/js/shared/limits.js?v=4';
+import { readImage, base64Bytes } from '../public/js/shared/image.js?v=5';
+import { LIMITS } from '../public/js/shared/limits.js?v=5';
 
 /** A data URI whose payload decodes to exactly `bytes` bytes. */
 function payload(bytes, mime = 'image/webp') {
