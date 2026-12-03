@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { csvCell } from '../public/js/shared/csv.js?v=5';
+import { csvCell } from '../public/js/shared/csv.js?v=6';
 
 test('text that a spreadsheet would read as a formula gets an apostrophe and quotes', () => {
   assert.equal(csvCell('=1+1'), '"\'=1+1"');

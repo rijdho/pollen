@@ -6,7 +6,7 @@
 // that the key gate holds, that both kinds of socket carry what they should,
 // and that closing a room really removes it.
 
-import { LIMITS } from '../public/js/shared/limits.js?v=5';
+import { LIMITS } from '../public/js/shared/limits.js?v=6';
 
 const BASE = process.env.POLLEN_BASE || 'http://127.0.0.1:8788';
 
@@ -623,6 +623,59 @@ console.log('correcting which answer is right, on a room already running');
   check('nor can a question that is not there', nowhere.status === 400, nowhere);
 }
 
+console.log('editing a question on a room already running');
+{
+  const admin = async (action, payload, quiet = false) => {
+    const res = await call(`/api/rooms/${code}/admin`, { method: 'POST', key: adminKey, body: { action, payload } });
+    if (res.status === 200 && !quiet) { await presenter.next(); await follower.next(); }
+    return res;
+  };
+  await admin('add', { question: { type: 'choice', prompt: 'Wich one?', options: ['Tea', 'Cofee'] } });
+  const idx = (await call(`/api/rooms/${code}/state`, { key: adminKey })).data.total - 1;
+  const shown = await admin('goto', { idx });
+  check('a question nobody has answered is reported as such', shown.data.state.answered === false, shown.data.state.answered);
+
+  const fixed = await call(`/api/rooms/${code}/admin`, {
+    method: 'POST', key: adminKey,
+    body: { action: 'edit', payload: { idx, question: { type: 'scale', prompt: 'Which one?', options: ['Tea', 'Coffee', 'Water'], multiple: true } } },
+  });
+  // Read only after a success: a refused edit pushes nothing, and waiting for
+  // a message that never comes would end the run without naming the check.
+  let pushed = null;
+  if (fixed.status === 200) { await presenter.next(); pushed = await follower.next(); }
+  const edited = fixed.data?.state?.question;
+  check('before any answer its text, options and settings can change',
+    fixed.status === 200 && edited.prompt === 'Which one?'
+    && edited.spec.options?.join('|') === 'Tea|Coffee|Water'
+    && edited.spec.multiple === true, { status: fixed.status, edited });
+  check('its type stays what it was', edited?.type === 'choice' && Array.isArray(edited.spec.options), edited);
+  check('and the phones are sent the question as it now reads',
+    pushed?.question.prompt === 'Which one?' && pushed.question.spec.options?.length === 3, pushed?.question);
+  const broken = await admin('edit', { idx, question: { prompt: 'Which one?', options: ['Tea'] } });
+  check('an edit that leaves no usable question is refused and changes nothing',
+    broken.status === 422 && broken.data.error === 'unusable_edit'
+    && (await call(`/api/rooms/${code}/state`, { key: adminKey })).data.question.spec.options.length === 3, broken);
+  // No check here that editing needs the key: every admin action passes the
+  // one gate that the checks on /state above already try. A POST refused
+  // before its body is read also made `wrangler dev` drop the request after
+  // it (seen 2026-12-03), which ended the run without a result.
+
+  await call(`/api/rooms/${code}/vote`, { method: 'POST', voter: who('edit-ana'), body: { idx, value: [1] } });
+  const voted = await presenter.next();
+  check('one answer and the question is reported as answered', voted.state.answered === true, voted.state.answered);
+  const late = await admin('edit', { idx, question: { prompt: 'Which one?', options: ['Coffee', 'Tea', 'Water'] } });
+  check('after an answer the options cannot change',
+    late.status === 409 && late.data.error === 'has_answers', late);
+  const text = await admin('edit', { idx, prompt: 'Which one, then?' });
+  check('but the text still can, and the answer stays on the option it was given to',
+    text.status === 200 && text.data.state.question.prompt === 'Which one, then?'
+    && text.data.state.question.spec.options.join('|') === 'Tea|Coffee|Water'
+    && text.data.state.results.counts.join(',') === '0,1,0', text.data.state?.results);
+  const blank = await admin('edit', { idx, prompt: '   ' });
+  check('a question cannot be left without its text', blank.status === 422 && blank.data.error === 'unusable_edit', blank);
+  check('nor can a question that is not there be edited', (await admin('edit', { idx: 999, prompt: 'x' })).status === 400);
+}
+
 console.log('abuse controls');
 {
   const voter = who('flooder');
@@ -909,6 +962,17 @@ console.log('a question with a picture');
     shot.headers.get('x-content-type-options') === 'nosniff'
     && (shot.headers.get('content-security-policy') || '').includes("default-src 'none'"),
     { nosniff: shot.headers.get('x-content-type-options'), csp: shot.headers.get('content-security-policy') });
+  // Editing the question whole keeps its picture: the form does not carry it.
+  const repic = await call(`/api/rooms/${pcode}/admin`, {
+    method: 'POST', key: pkey,
+    body: { action: 'edit', payload: { idx: 0, question: { prompt: 'Edited, picture kept', options: ['x', 'y'] } } },
+  });
+  await call(`/api/rooms/${pcode}/admin`, { method: 'POST', key: pkey, body: { action: 'goto', payload: { idx: 0 } } });
+  const kept = (await call(`/api/rooms/${pcode}`, { voter: who('pic-voter') })).data.question;
+  check('an edited question keeps its picture and the description of it',
+    repic.status === 200 && kept.prompt === 'Edited, picture kept'
+    && kept.spec.image?.src === big && kept.spec.image.alt === 'Two plots side by side',
+    { status: repic.status, prompt: kept.prompt, alt: kept.spec.image?.alt });
   check('a question with no picture has no image to serve',
     (await fetch(`${BASE}/api/rooms/${pcode}/image?idx=1`, { headers: { 'cf-connecting-ip': OTHER_ADDRESS } })).status === 404);
   check('an index outside the room is a 404',

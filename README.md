@@ -103,6 +103,11 @@ choice shows its options on the projected screen, as bars at zero, before the fi
 
 A room takes up to 25 questions, a question up to 250 characters and an option up to 100.
 
+The question on the screen can be edited from the presenter page. While nobody has answered
+it, its text, its options and its settings can change. Once it has an answer, only its text
+can, because the answers already in point at the options as they are. Its type, its picture
+and its place in the order stay as they are.
+
 **On the projected screen**, the join block collapses to a single line once the room has
 joined, which gives back the quarter of the height the code and the QR were holding, and a
 full-screen mode drops this page's own header, footer and tools as well as the browser's,
@@ -327,8 +332,8 @@ their browser's local storage and nowhere else.
 ```bash
 npm test          # 119 unit tests, no dependencies, Node's own runner
 npm run dev       # in one terminal
-npm run live      # 188 end-to-end checks against the running Worker
-npm run ui        # 89 checks driving the real pages in a real browser
+npm run live      # 199 end-to-end checks against the running Worker
+npm run ui        # 91 checks driving the real pages in a real browser
 ```
 
 The unit tests cover the parts where a silent mistake would still render: percentages

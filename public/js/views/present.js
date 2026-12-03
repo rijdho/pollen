@@ -1,13 +1,13 @@
-import { el, clear, status, appendAll } from '../ui.js?v=5';
-import { t, locale } from '../i18n.js?v=5';
-import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=5';
-import { qrSvg } from '../qr.js?v=5';
-import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=5';
-import { csvCell } from '../shared/csv.js?v=5';
-import { layoutCloud } from '../shared/cloudlayout.js?v=5';
-import { cloudPng } from '../cloudimage.js?v=5';
-import { forget } from '../rooms.js?v=5';
-import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=5';
+import { el, clear, status, appendAll } from '../ui.js?v=6';
+import { t, locale } from '../i18n.js?v=6';
+import { api, liveSocket, imageUrl, ApiError } from '../api.js?v=6';
+import { qrSvg } from '../qr.js?v=6';
+import { cloudWeight, listsOptionsWhenEmpty } from '../shared/aggregate.js?v=6';
+import { csvCell } from '../shared/csv.js?v=6';
+import { layoutCloud } from '../shared/cloudlayout.js?v=6';
+import { cloudPng } from '../cloudimage.js?v=6';
+import { forget } from '../rooms.js?v=6';
+import { blankQuestion, retype, typeLabel, promptField, imageField, typeFields, checkbox, QUESTION_TYPES } from './qform.js?v=6';
 
 /**
  * The projected screen. It is the only view that sees results, and the only
@@ -71,6 +71,7 @@ export function renderPresent(root, { code, adminKey, onHome }) {
 
   const adder = el('details', { class: 'adder' });
   const keyer = el('details', { class: 'adder' });
+  const editor = el('details', { class: 'adder' });
 
   // Collapsed, the join block is one line instead of a quarter of the screen.
   // The QR is worth its space for the first minute and nothing after it, and at
@@ -111,7 +112,7 @@ export function renderPresent(root, { code, adminKey, onHome }) {
     scores,
     queue,
     controls,
-    el('div', { class: 'present-tools' }, [adder, keyer, recovery, dropped]),
+    el('div', { class: 'present-tools' }, [adder, editor, keyer, recovery, dropped]),
     message,
   ]);
 
@@ -252,6 +253,41 @@ export function renderPresent(root, { code, adminKey, onHome }) {
     );
   }
 
+  /**
+   * Editing the question showing now. Whole while nobody has answered it,
+   * and only its text afterwards; the Worker decides, and this draws the form
+   * that fits what it reports in `state.answered`.
+   */
+  let editFor = null;
+  function drawEdit() {
+    const q = state.question;
+    editor.hidden = !q;
+    if (!q) { editFor = null; return; }
+    // The picture is not edited here, and its bytes are not worth comparing
+    // on every vote.
+    const { image, ...settings } = q.spec;
+    // Rebuilt only when the question, its content or what may change does,
+    // for the reason the key panel gives: paint() runs on every vote.
+    const drawn = JSON.stringify([q.idx, state.answered, q.prompt, settings]);
+    if (editFor === drawn) return;
+    editFor = drawn;
+    clear(editor);
+    const draft = { type: q.type, prompt: q.prompt, ...JSON.parse(JSON.stringify(settings)) };
+    const whole = !state.answered;
+    editor.append(
+      el('summary', { text: t('present.edit') }),
+      el('div', { class: 'adder-body' }, [
+        promptField(draft),
+        whole ? typeFields(draft) : null,
+        el('p', { class: 'hint', text: t(whole ? 'present.editHint' : 'present.editTextHint') }),
+        el('button', {
+          class: 'btn btn-brand', type: 'button', text: t('present.editSave'),
+          onClick: () => act('edit', whole ? { idx: q.idx, question: draft } : { idx: q.idx, prompt: draft.prompt }),
+        }),
+      ]),
+    );
+  }
+
   let state = null;
 
   async function act(action, payload = {}) {
@@ -285,6 +321,7 @@ export function renderPresent(root, { code, adminKey, onHome }) {
       : '';
     drawStage();
     drawKey();
+    drawEdit();
     drawDropped();
     drawQueue();
     drawControls();

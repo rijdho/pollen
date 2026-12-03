@@ -30,6 +30,11 @@ All notable changes to this project are documented here. The format follows
 - **"Restart the timer"** on the presenter screen, on a question with a countdown. It starts the
   clock again and deletes no answer. Before, the only way was to go to another question and
   back.
+- **"Edit this question"** on the presenter screen, for the question showing. While nobody has
+  answered it, its text, its options and its settings can change. Once it has an answer, only
+  its text can: a vote stores the position of an option, so a changed option would be read
+  under answers given to another. The type, the picture and the place of a question do not
+  change. Before, only the right answer of a running question could be corrected.
 
 ### Changed
 
@@ -40,7 +45,7 @@ All notable changes to this project are documented here. The format follows
   the language switch is drawn again when the catalogue has a second language.
 - The abstract in `CITATION.cff` names the address where a hosted instance runs, so the Zenodo record
   leads to it and not only to the repository.
-- Assets move to `?v=5`.
+- Assets move to `?v=6`.
 
 Rooms that were open when this version was deployed keep working: a start stored as one number
 is read as a list of one.

@@ -16,8 +16,8 @@
 import puppeteer from 'puppeteer';
 import { statSync, rmSync } from 'node:fs';
 import { makePhotoPng, makeNoisePng } from './pngfixture.mjs';
-import { LIMITS } from '../public/js/shared/limits.js?v=5';
-import { LOCALES } from '../public/js/locales.js?v=5';
+import { LIMITS } from '../public/js/shared/limits.js?v=6';
+import { LOCALES } from '../public/js/locales.js?v=6';
 
 // Taken from the caps rather than written out, so the check keeps testing the
 // longest thing the tool actually accepts if a cap ever moves.
@@ -612,6 +612,26 @@ await page.evaluate(async () => {
     empty.names.join('|') === '1994|2007', empty.names);
   ok('only a question with a countdown offers to restart its timer',
     empty.restart === true && untimed === false, { timed: empty.restart, untimed });
+  // The edit panel, before anybody answers: the whole question, and saving a
+  // new text puts it on the screen.
+  const editing = async (newText) => page.evaluate(async (text, label) => {
+    const panel = [...document.querySelectorAll('details.adder')]
+      .find((d) => d.querySelector('summary')?.textContent === label);
+    if (!panel) return null;
+    const inputs = [...panel.querySelectorAll('input[type=text]')];
+    const out = { texts: inputs.length, first: inputs[0]?.value };
+    if (text) {
+      inputs[0].value = text;
+      inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+      panel.querySelector('.btn-brand').click();
+      await new Promise((r) => setTimeout(r, 800));
+      out.shown = document.querySelector('.stage-prompt')?.textContent;
+    }
+    return out;
+  }, newText, 'Edit this question');
+  const whole = await editing('Quick, and right');
+  ok('an unanswered question is edited whole, and the new text reaches the screen',
+    whole?.texts === 3 && whole.first === 'Quick and right' && whole.shown === 'Quick, and right', whole);
   const answered = await phone.evaluate(async () => {
     await new Promise((r) => setTimeout(r, 1000));
     const options = [...document.querySelectorAll('.choices .choice')];
@@ -622,6 +642,9 @@ await page.evaluate(async () => {
     return !!document.querySelector('.sent');
   });
   ok('a phone answers the timed quiz question', answered === true);
+  const textOnly = await editing('');
+  ok('once it has an answer, only its text is offered for editing',
+    textOnly?.texts === 1 && textOnly.first === 'Quick, and right', textOnly);
 
   const board = await page.evaluate(async () => {
     await new Promise((r) => setTimeout(r, 800));

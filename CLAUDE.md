@@ -172,7 +172,7 @@ mentions any of the tallying or input functions, or contains a second copy of th
 policy, which it parses from `public/_headers` instead.
 
 Proved rather than claimed: `POLLEN_BASE=http://127.0.0.1:8789 npm run live` and the same
-for `npm run ui` pass all 188 and all 89 checks against the Node server, which are the
+for `npm run ui` pass all 199 and all 91 checks against the Node server, which are the
 suites that pass against the Worker. Re-proved on 2026-12-03.
 
 **The variable is `POLLEN_BASE`.** Every harness reads that name and nothing else, so a run
@@ -311,8 +311,8 @@ the normal state here and not work waiting to be released.
     npm test        119 unit tests, no server needed
     npm run dev     wrangler on http://127.0.0.1:8788
     npm run serve   the same tool on Node, no Cloudflare
-    npm run live    188 checks against a running server    (needs dev or serve)
-    npm run ui      89 checks driving the pages in a browser (needs a server + Chrome)
+    npm run live    199 checks against a running server    (needs dev or serve)
+    npm run ui      91 checks driving the pages in a browser (needs a server + Chrome)
 
 `npm run ui` and `npm run screenshots` need a Chrome that is not a dependency of this repo:
 `npm i puppeteer --no-save`, or point `CHROME_PATH` at one. Deploying runs `npm test` first
@@ -327,7 +327,8 @@ What exists: five question types (multiple choice, rating scale, ranking, word c
 audience questions with support votes), a multiple choice whose last option can be left
 open for the room to write, right answers and a scoreboard with a speed bonus, server-timed
 countdowns, questions added to a live room, saved question sets exportable as a file,
-recovery links, a right answer correctable on a room already running, results as JSON or CSV,
+recovery links, a right answer correctable on a room already running, the question showing
+editable (whole before its first answer, its text after), results as JSON or CSV,
 a word cloud downloadable as a picture, an optional
 per-question tally on phones which those who answered read again once the question ends,
 a timer that can be restarted, a CSV guarded against formulas, English only (the German and
@@ -362,7 +363,12 @@ Decided and closed, so they are not debt:
 - **The room cannot attach pictures, only the presenter can** (2026-09-10). An anonymous
   photograph three metres wide has no moderation story and no accountable author, because
   audience items carry a position rather than a device token on purpose.
-- **Only the answer key of a live question is editable** (2026-09-22). Asked for as
+- **A live question is edited whole only while it has no answer** (2026-12-03, asked for by
+  Ricardo; it replaces the rule of 2026-09-22 below). The `edit` action changes text, options
+  and settings while `votes` holds no row for the question, and only the text afterwards. The
+  type and the picture stay, and the action does not write `idx`. `tests/live.mjs` pins the
+  whole edit, the refusal after an answer, the type and the picture.
+- **The answer key of a live question is editable at any time** (2026-09-22). Asked for as
   "editing questions" and narrowed on purpose. A vote is a set of option indices and the key
   is read beside it, so correcting a key recounts the board and touches nothing else;
   renaming an option would leave every vote pointing at a position that now reads

@@ -5,10 +5,10 @@
 // Everything a participant sends is re-checked here. The browser's maxlength
 // is a courtesy; this file is the boundary.
 
-import { LIMITS } from '../../public/js/shared/limits.js?v=5';
-import { sanitiseText, wordCount, cloudKey } from '../../public/js/shared/sanitize.js?v=5';
-import { tallyChoice, tallyScale, tallyCloud, tallyRank, tallyWritten, percentages, answerKey, answerPoints, startFor, RIGHT_POINTS, SPEED_POINTS } from '../../public/js/shared/aggregate.js?v=5';
-import { readImage } from '../../public/js/shared/image.js?v=5';
+import { LIMITS } from '../../public/js/shared/limits.js?v=6';
+import { sanitiseText, wordCount, cloudKey } from '../../public/js/shared/sanitize.js?v=6';
+import { tallyChoice, tallyScale, tallyCloud, tallyRank, tallyWritten, percentages, answerKey, answerPoints, startFor, RIGHT_POINTS, SPEED_POINTS } from '../../public/js/shared/aggregate.js?v=6';
+import { readImage } from '../../public/js/shared/image.js?v=6';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -172,6 +172,14 @@ export class Room {
     return row?.src || null;
   }
 
+  /**
+   * Whether anybody has sent anything to a question: an answer, a word, an
+   * audience question, shown or waiting or hidden. One row at most is read.
+   */
+  answered(idx) {
+    return this.sql.exec('SELECT 1 AS n FROM votes WHERE q = ? LIMIT 1', idx).toArray().length > 0;
+  }
+
   /** Whether anything in this room can be right, which is what makes a score. */
   hasScores() {
     return this.scored().length > 0;
@@ -231,6 +239,8 @@ export class Room {
       voters: this.sql.exec('SELECT COUNT(*) AS n FROM voters').toArray()[0].n,
       expiresAt: this.meta('expiresAt'),
       results: q ? this.results(q) : null,
+      // Whether the question showing can still be edited whole, or only its text.
+      answered: q ? this.answered(current) : false,
       pending: q && (q.type === 'cloud' || q.type === 'qa') ? this.pending(current) : [],
       // Only when something in the room can be right or wrong. A scoreboard on
       // an opinion poll would be nonsense dressed as a result.
@@ -666,10 +676,11 @@ export class Room {
       // which is the whole reason it exists: a wrong key marked before the
       // room started is otherwise unfixable for as long as the room lives.
       //
-      // Nothing else about the question may move. Renaming an option would
-      // leave every vote pointing at a position that now reads differently,
-      // and removing one would drop its votes without a word, because
-      // tallyChoice counts only indices that still exist.
+      // Once a question has answers, nothing else about it may move but its
+      // text (the 'edit' action below). Renaming an option would leave every
+      // vote pointing at a position that now reads differently, and removing
+      // one would drop its votes without a word, because tallyChoice counts
+      // only indices that still exist.
       const questions = this.questions();
       const idx = Number(payload.idx);
       const q = Number.isInteger(idx) ? questions[idx] : null;
@@ -681,6 +692,32 @@ export class Room {
       if (q.spec.open === true) return { error: 'open_not_scorable', status: 422 };
       const spec = { ...q.spec, correct: answerKey(payload.correct, q.spec.options.length) };
       this.sql.exec('UPDATE questions SET spec = ? WHERE idx = ?', JSON.stringify(spec), idx);
+    } else if (action === 'edit') {
+      // A question of a running room, changed by its presenter.
+      //
+      // While nobody has answered it, its text and everything its type sets
+      // can change: no vote points at an option yet. Once one answer is in,
+      // only the text can, sent alone as `prompt`. A whole question sent then
+      // is refused, not cut down to its text, so the presenter is told that
+      // the options stayed as they were.
+      //
+      // The type and the picture stay as they are, and so does the position:
+      // `idx` is the key of the votes, the pictures and the starts.
+      const idx = Number(payload.idx);
+      const q = Number.isInteger(idx) ? this.questions()[idx] : null;
+      if (!q) return { error: 'no_question', status: 400 };
+      if (payload.question === undefined) {
+        const prompt = sanitiseText(String(payload.prompt ?? ''), LIMITS.prompt.maxChars);
+        if (prompt === '') return { error: 'unusable_edit', status: 422 };
+        this.sql.exec('UPDATE questions SET prompt = ? WHERE idx = ?', prompt, idx);
+      } else {
+        if (this.answered(idx)) return { error: 'has_answers', status: 409 };
+        const prepared = prepareQuestionBody({ ...payload.question, type: q.type });
+        if (!prepared) return { error: 'unusable_edit', status: 422 };
+        if (q.spec.image) prepared.spec.image = q.spec.image;
+        this.sql.exec('UPDATE questions SET prompt = ?, spec = ? WHERE idx = ?',
+          prepared.prompt, JSON.stringify(prepared.spec), idx);
+      }
     } else if (action === 'reveal') {
       this.setMeta('revealed', Boolean(payload.revealed));
     } else if (action === 'close') {

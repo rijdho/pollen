@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { STRINGS, LOCALES, LOCALE_NAMES } from '../public/js/locales.js?v=5';
+import { STRINGS, LOCALES, LOCALE_NAMES } from '../public/js/locales.js?v=6';
 
 const BASE = 'en';
 const baseKeys = Object.keys(STRINGS[BASE]);
@@ -114,7 +114,7 @@ test('the language switch is drawn only when there is a second language', () => 
 });
 
 test('the texts that state a limit state the one in LIMITS', async () => {
-  const { LIMITS } = await import('../public/js/shared/limits.js?v=5');
+  const { LIMITS } = await import('../public/js/shared/limits.js?v=6');
   for (const locale of LOCALES) {
     assert.ok(STRINGS[locale]['editor.openHint'].includes(` ${LIMITS.choice.maxOptionChars} `),
       `${locale}.editor.openHint names another length than an option may have`);
